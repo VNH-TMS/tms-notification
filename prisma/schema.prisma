@@ -1,0 +1,54 @@
+// ============================================================
+// TMS Notification Service - Prisma Schema
+// Database: tms_notification_db (PostgreSQL 16)
+// Description: In-app and email notification management
+// ============================================================
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+/// Notifications - tracks all user notifications (in-app + email)
+/// userId, actorId are logical FKs to tms-user service
+/// entityId is a logical FK to the relevant entity (task, group, etc.)
+model Notification {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  triggerType    String    @map("trigger_type") @db.VarChar(50)
+  recipientScope String   @map("recipient_scope") @db.VarChar(50)
+
+  // Content
+  title   String? @db.VarChar(255)
+  message String?
+  link    String?
+
+  // Related entity
+  entityType String? @map("entity_type") @db.VarChar(50)
+  entityId   String? @map("entity_id") @db.Uuid
+  actorId    String? @map("actor_id") @db.Uuid
+
+  // Read status
+  isRead Boolean   @default(false) @map("is_read")
+  readAt DateTime? @map("read_at")
+
+  // Delivery tracking
+  emailSent Boolean @default(false) @map("email_sent")
+  inAppSent Boolean @default(false) @map("in_app_sent")
+
+  // Timestamps
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId], map: "idx_notifications_user_id")
+  @@index([triggerType], map: "idx_notifications_trigger_type")
+  @@index([isRead], map: "idx_notifications_is_read")
+  @@index([createdAt(sort: Desc)], map: "idx_notifications_created_at")
+  @@index([userId, isRead], map: "idx_notifications_user_unread")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_notifications_user_recent")
+  @@map("notifications")
+}
