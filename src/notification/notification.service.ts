@@ -1,15 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationGateway } from './notification.gateway';
 import { CreateNotificationDto, CreateNotificationsBulkDto } from './dto';
 
 @Injectable()
 export class NotificationService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(NotificationService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly gateway: NotificationGateway,
+  ) {}
 
   async create(dto: CreateNotificationDto) {
-    return this.prisma.notification.create({
+    const notification = await this.prisma.notification.create({
       data: { ...dto },
     });
+
+    // Push real-time to the target user
+    this.gateway.sendToUser(dto.userId, 'notification', notification);
+    this.logger.debug(`Realtime notification sent to user ${dto.userId}`);
+
+    return notification;
   }
 
   async createBulk(dto: CreateNotificationsBulkDto) {
@@ -18,10 +30,21 @@ export class NotificationService {
       ...rest,
       userId,
     }));
-    return this.prisma.notification.createMany({
+    const result = await this.prisma.notification.createMany({
       data,
       skipDuplicates: true,
     });
+
+    // Push real-time to each target user
+    for (const userId of userIds) {
+      this.gateway.sendToUser(userId, 'notification', {
+        ...rest,
+        userId,
+      });
+    }
+    this.logger.debug(`Realtime bulk notification sent to ${userIds.length} users`);
+
+    return result;
   }
 
   async findByUserId(userId: string, isRead?: boolean) {
