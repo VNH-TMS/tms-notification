@@ -8,7 +8,11 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [NotificationController],
-  providers: [NotificationGateway, NotificationListenerService, NotificationService],
+  providers: [
+    NotificationGateway,
+    NotificationListenerService,
+    NotificationService,
+  ],
   exports: [NotificationService, NotificationGateway],
 })
 export class NotificationModule {}

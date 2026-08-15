@@ -34,13 +34,15 @@ export class NotificationGateway
     const userId = client.handshake.query['userId'] as string | undefined;
 
     if (!userId) {
-      this.logger.warn(`Client ${client.id} connected without userId – disconnecting`);
+      this.logger.warn(
+        `Client ${client.id} connected without userId – disconnecting`,
+      );
       client.disconnect(true);
       return;
     }
 
     // Join a room named after the userId
-    client.join(`user:${userId}`);
+    void client.join(`user:${userId}`);
 
     // Track socket
     if (!this.userSockets.has(userId)) {

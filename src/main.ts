@@ -16,9 +16,11 @@ async function bootstrap() {
     credentials: true,
   });
 
-  const port = process.env.PORT ?? 3004;
+  const port = process.env.PORT ?? 3040;
   await app.listen(port);
   logger.log(`🚀 Notification service running on port ${port}`);
-  logger.log(`🔌 WebSocket gateway available at ws://localhost:${port}/notifications`);
+  logger.log(
+    `🔌 WebSocket gateway available at ws://localhost:${port}/notifications`,
+  );
 }
-bootstrap();
+void bootstrap();

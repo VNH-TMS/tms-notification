@@ -34,7 +34,7 @@ export class NotificationListenerService implements OnModuleInit {
     // Handle incoming messages
     subscriber.on('message', (channel: string, message: string) => {
       try {
-        const data = JSON.parse(message);
+        const data: unknown = JSON.parse(message);
         this.handleMessage(channel, data);
       } catch (err) {
         this.logger.error(`Failed to parse message on [${channel}]`, err);
@@ -42,15 +42,16 @@ export class NotificationListenerService implements OnModuleInit {
     });
   }
 
-  private handleMessage(channel: string, data: any) {
+  private handleMessage(channel: string, data: unknown) {
     switch (channel) {
       case CHANNELS.NOTIFICATION_USER: {
-        const { userId, notification } = data;
-        if (!userId || !notification) {
-          this.logger.warn('notification:user message missing userId or notification');
+        if (!this.isUserNotificationPayload(data)) {
+          this.logger.warn(
+            'notification:user message missing a string userId or notification',
+          );
           return;
         }
-        this.gateway.sendToUser(userId, 'notification', notification);
+        this.gateway.sendToUser(data.userId, 'notification', data.notification);
         break;
       }
 
@@ -62,5 +63,20 @@ export class NotificationListenerService implements OnModuleInit {
       default:
         this.logger.warn(`Unhandled channel: ${channel}`);
     }
+  }
+
+  private isUserNotificationPayload(
+    data: unknown,
+  ): data is { userId: string; notification: unknown } {
+    if (typeof data !== 'object' || data === null) {
+      return false;
+    }
+
+    const payload = data as Record<string, unknown>;
+    return (
+      typeof payload.userId === 'string' &&
+      payload.userId.length > 0 &&
+      'notification' in payload
+    );
   }
 }

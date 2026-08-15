@@ -42,7 +42,9 @@ export class NotificationService {
         userId,
       });
     }
-    this.logger.debug(`Realtime bulk notification sent to ${userIds.length} users`);
+    this.logger.debug(
+      `Realtime bulk notification sent to ${userIds.length} users`,
+    );
 
     return result;
   }

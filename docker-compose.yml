@@ -1,0 +1,23 @@
+services:
+  tms-notification:
+    image: ghcr.io/vnh-tms/tms-notification:latest
+    container_name: tms-notification
+    restart: unless-stopped
+    ports:
+      - "3040:3040"
+    environment:
+      - PORT=3040
+      - DATABASE_URL=${DATABASE_URL}
+      - REDIS_HOST=${REDIS_HOST:-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - JWT_SECRET=${JWT_SECRET}
+      - WS_CORS_ORIGINS=${WS_CORS_ORIGINS:-*}
+    env_file:
+      - .env
+    networks:
+      - tms-network
+
+networks:
+  tms-network:
+    external: true
