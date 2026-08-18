@@ -2,17 +2,24 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { Logger } from '@nestjs/common';
 
+const defaultCorsOrigins = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'https://tms.vnhlab.com',
+];
+
+const corsOrigins = (process.env.WS_CORS_ORIGINS ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
 
-  // Enable CORS for REST + WebSocket
+  // Apply the same explicit allowlist to REST and Socket.IO requests.
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'https://tms.vnhlab.com',
-    ],
+    origin: corsOrigins.length > 0 ? corsOrigins : defaultCorsOrigins,
     credentials: true,
   });
 
