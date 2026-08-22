@@ -1,5 +1,8 @@
 services:
   tms-notification:
+    build:
+      context: .
+      dockerfile: Dockerfile
     image: docker.io/haivinh9051/tms-notification:latest
     container_name: tms-notification
     restart: unless-stopped
