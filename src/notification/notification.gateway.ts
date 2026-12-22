@@ -12,7 +12,9 @@ import { Server, Socket } from 'socket.io';
 const defaultCorsOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
-  'https://tms.vnhlab.com',
+  'http://localhost:3002',
+  'https://app.clound.io.vn',
+  'https://admin.clound.io.vn',
 ];
 
 const corsOrigins = (process.env.WS_CORS_ORIGINS ?? '')

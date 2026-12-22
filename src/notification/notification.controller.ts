@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Headers,
-  Param,
   Patch,
   Post,
   Query,
@@ -50,44 +49,16 @@ export class NotificationController {
 
   @Patch('mark-read')
   markAsRead(
-    @Headers('x-user-id') _userId: string,
+    @Headers('x-user-id') userId: string,
     @Body('id') id: string,
   ) {
-    if (!_userId) throw new UnauthorizedException('Missing x-user-id header');
-    return this.notificationService.markAsRead(id);
+    if (!userId) throw new UnauthorizedException('Missing x-user-id header');
+    return this.notificationService.markAsRead(id, userId);
   }
 
   @Patch('mark-all-read')
   markAllAsRead(@Headers('x-user-id') userId: string) {
     if (!userId) throw new UnauthorizedException('Missing x-user-id header');
-    return this.notificationService.markAllAsRead(userId);
-  }
-
-  /* ──────────────── Legacy path-based (backward compat) ──────────────── */
-
-  @Get(':userId')
-  findByUserId(
-    @Param('userId') userId: string,
-    @Query('isRead') isRead?: string,
-  ) {
-    return this.notificationService.findByUserId(
-      userId,
-      isRead ? isRead === 'true' : undefined,
-    );
-  }
-
-  @Get(':userId/unread-count')
-  getUnreadCountLegacy(@Param('userId') userId: string) {
-    return this.notificationService.getUnreadCount(userId);
-  }
-
-  @Patch(':id/read')
-  markAsReadLegacy(@Param('id') id: string) {
-    return this.notificationService.markAsRead(id);
-  }
-
-  @Patch(':userId/read-all')
-  markAllAsReadLegacy(@Param('userId') userId: string) {
     return this.notificationService.markAllAsRead(userId);
   }
 }
