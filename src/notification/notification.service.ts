@@ -50,7 +50,7 @@ export class NotificationService {
   }
 
   async findByUserId(userId: string, isRead?: boolean) {
-    return this.prisma.notification.findMany({
+    const data = await this.prisma.notification.findMany({
       where: {
         userId,
         ...(isRead !== undefined && { isRead }),
@@ -59,15 +59,17 @@ export class NotificationService {
         createdAt: 'desc',
       },
     });
+    return { data, total: data.length };
   }
 
   async getUnreadCount(userId: string) {
-    return this.prisma.notification.count({
+    const count = await this.prisma.notification.count({
       where: {
         userId,
         isRead: false,
       },
     });
+    return { count };
   }
 
   async markAsRead(id: string, userId: string) {
