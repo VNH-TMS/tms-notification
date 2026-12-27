@@ -13,21 +13,26 @@ export class NotificationService {
   ) {}
 
   async create(dto: CreateNotificationDto) {
+    // Persist first; if this throws, nothing is emitted over Socket.IO.
     const notification = await this.prisma.notification.create({
-      data: { ...dto },
+      data: {
+        ...dto,
+        recipientScope: dto.recipientScope || 'individual',
+      },
     });
 
-    // Push real-time to the target user
-    this.gateway.sendToUser(dto.userId, 'notification', notification);
-    this.logger.debug(`Realtime notification sent to user ${dto.userId}`);
+    // Only push real-time to `user:${userId}` after the DB write succeeded.
+    this.safeEmitToUser(notification.userId, notification);
 
     return notification;
   }
 
   async createBulk(dto: CreateNotificationsBulkDto) {
     const { userIds, ...rest } = dto;
+    const recipientScope = rest.recipientScope || 'individual';
     const data = userIds.map((userId) => ({
       ...rest,
+      recipientScope,
       userId,
     }));
     const result = await this.prisma.notification.createMany({
@@ -35,10 +40,11 @@ export class NotificationService {
       skipDuplicates: true,
     });
 
-    // Push real-time to each target user
+    // Only push real-time after createMany succeeded
     for (const userId of userIds) {
-      this.gateway.sendToUser(userId, 'notification', {
+      this.safeEmitToUser(userId, {
         ...rest,
+        recipientScope,
         userId,
       });
     }
@@ -47,6 +53,19 @@ export class NotificationService {
     );
 
     return result;
+  }
+
+  /** Emit to `user:${userId}` without letting socket errors break the API call. */
+  private safeEmitToUser(userId: string, payload: unknown): void {
+    try {
+      this.gateway.sendToUser(userId, 'notification', payload);
+      this.logger.debug(`Realtime notification sent to user ${userId}`);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Failed to emit realtime notification to user ${userId}: ${reason}`,
+      );
+    }
   }
 
   async findByUserId(userId: string, isRead?: boolean) {
