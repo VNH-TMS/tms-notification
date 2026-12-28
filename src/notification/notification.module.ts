@@ -3,6 +3,7 @@ import { NotificationService } from './notification.service';
 import { NotificationController } from './notification.controller';
 import { NotificationGateway } from './notification.gateway';
 import { NotificationListenerService } from './notification-listener.service';
+import { PushService } from './push.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -11,8 +12,9 @@ import { PrismaModule } from '../prisma/prisma.module';
   providers: [
     NotificationGateway,
     NotificationListenerService,
+    PushService,
     NotificationService,
   ],
-  exports: [NotificationService, NotificationGateway],
+  exports: [NotificationService, NotificationGateway, PushService],
 })
 export class NotificationModule {}

@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationGateway } from './notification.gateway';
+import { PushService } from './push.service';
 import { CreateNotificationDto, CreateNotificationsBulkDto } from './dto';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class NotificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly gateway: NotificationGateway,
+    private readonly pushService: PushService,
   ) {}
 
   async create(dto: CreateNotificationDto) {
@@ -23,6 +25,12 @@ export class NotificationService {
 
     // Only push real-time to `user:${userId}` after the DB write succeeded.
     this.safeEmitToUser(notification.userId, notification);
+    void this.pushService.sendToUser(notification.userId, {
+      title: notification.title || 'VNH-TMS',
+      body: notification.message || 'Bạn có thông báo mới',
+      url: notification.link || '/dashboard',
+      tag: `notif-${notification.id}`,
+    });
 
     return notification;
   }
@@ -51,6 +59,12 @@ export class NotificationService {
     this.logger.debug(
       `Realtime bulk notification sent to ${userIds.length} users`,
     );
+    void this.pushService.sendToUsers(userIds, {
+      title: rest.title || 'VNH-TMS',
+      body: rest.message || 'Bạn có thông báo mới',
+      url: rest.link || '/dashboard',
+      tag: `notif-bulk-${Date.now()}`,
+    });
 
     return result;
   }

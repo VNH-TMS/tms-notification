@@ -29,4 +29,8 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   get notification() {
     return this.client.notification;
   }
+
+  get pushSubscription() {
+    return this.client.pushSubscription;
+  }
 }
