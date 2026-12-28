@@ -25,10 +25,11 @@ export class NotificationService {
 
     // Only push real-time to `user:${userId}` after the DB write succeeded.
     this.safeEmitToUser(notification.userId, notification);
+    const pushUrl = this.resolvePushUrl(notification);
     void this.pushService.sendToUser(notification.userId, {
       title: notification.title || 'VNH-TMS',
       body: notification.message || 'Bạn có thông báo mới',
-      url: notification.link || '/dashboard',
+      url: pushUrl,
       tag: `notif-${notification.id}`,
     });
 
@@ -62,11 +63,32 @@ export class NotificationService {
     void this.pushService.sendToUsers(userIds, {
       title: rest.title || 'VNH-TMS',
       body: rest.message || 'Bạn có thông báo mới',
-      url: rest.link || '/dashboard',
+      url: this.resolvePushUrl(rest),
       tag: `notif-bulk-${Date.now()}`,
     });
 
     return result;
+  }
+
+  private resolvePushUrl(item: {
+    link?: string | null;
+    entityType?: string | null;
+    entityId?: string | null;
+    type?: string | null;
+  }): string {
+    if (item.link && item.link.trim() && item.link.trim() !== '/dashboard') {
+      return item.link.trim();
+    }
+    if (item.entityType === 'group' && item.entityId) {
+      return `/dashboard/groups/${item.entityId}`;
+    }
+    if (
+      item.entityType === 'invitation' ||
+      (item.type && /invit/i.test(item.type))
+    ) {
+      return '/dashboard/invitations';
+    }
+    return '/dashboard';
   }
 
   /** Emit to `user:${userId}` without letting socket errors break the API call. */
