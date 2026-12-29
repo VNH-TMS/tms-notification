@@ -12,7 +12,9 @@ import { Server, Socket } from 'socket.io';
 const defaultCorsOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
-  'https://tms.vnhlab.com',
+  'http://localhost:3002',
+  'https://app.clound.io.vn',
+  'https://admin.clound.io.vn',
 ];
 
 const corsOrigins = (process.env.WS_CORS_ORIGINS ?? '')
@@ -111,6 +113,20 @@ export class NotificationGateway
       return authorization.slice('Bearer '.length).trim();
     }
 
+    const cookieHeader = client.handshake.headers.cookie;
+    if (typeof cookieHeader === 'string' && cookieHeader.trim()) {
+      for (const part of cookieHeader.split(';')) {
+        const eqIdx = part.indexOf('=');
+        if (eqIdx > 0) {
+          const name = part.slice(0, eqIdx).trim();
+          const value = part.slice(eqIdx + 1).trim();
+          if (name === 'tms_access_token' && value) {
+            return decodeURIComponent(value);
+          }
+        }
+      }
+    }
+
     throw new Error('Missing access token');
   }
 
@@ -118,8 +134,22 @@ export class NotificationGateway
     const { payload } = await jwtVerify(token, this.getJwks(), {
       algorithms: ['RS256'],
       issuer: this.getKeycloakIssuer(),
-      audience: this.getKeycloakAudience(),
     });
+
+    const configuredAud = process.env.KEYCLOAK_AUDIENCE?.trim();
+    const audList = Array.isArray(payload.aud)
+      ? payload.aud
+      : typeof payload.aud === 'string'
+        ? [payload.aud]
+        : [];
+    const validClient =
+      payload.azp === 'tms-client' ||
+      payload.azp === 'tms-admin' ||
+      (configuredAud ? audList.includes(configuredAud) : true);
+
+    if (!validClient) {
+      throw new Error('JWT client or audience is not authorized');
+    }
 
     if (typeof payload.sub !== 'string' || !payload.sub) {
       throw new Error('JWT is missing required subject claim');
@@ -130,22 +160,13 @@ export class NotificationGateway
 
   private getJwks(): ReturnType<typeof createRemoteJWKSet> {
     if (!this.jwks) {
-      const issuer = this.getKeycloakIssuer();
-      this.jwks = createRemoteJWKSet(
-        new URL(`${issuer}/protocol/openid-connect/certs`),
-      );
+      const jwksUrl =
+        process.env.KEYCLOAK_JWKS_URL?.trim() ||
+        `${this.getKeycloakIssuer()}/protocol/openid-connect/certs`;
+      this.jwks = createRemoteJWKSet(new URL(jwksUrl));
     }
 
     return this.jwks;
-  }
-
-  private getKeycloakAudience(): string {
-    const audience = process.env.KEYCLOAK_AUDIENCE?.trim();
-    if (!audience) {
-      throw new Error('KEYCLOAK_AUDIENCE must be configured');
-    }
-
-    return audience;
   }
 
   private getKeycloakIssuer(): string {

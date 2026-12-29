@@ -3,18 +3,21 @@ import {
   Controller,
   Get,
   Headers,
-  Param,
   Patch,
   Post,
   Query,
   UnauthorizedException,
 } from '@nestjs/common';
 import { NotificationService } from './notification.service';
+import { PushService, SubscribePushInput } from './push.service';
 import { CreateNotificationDto, CreateNotificationsBulkDto } from './dto';
 
 @Controller('notifications')
 export class NotificationController {
-  constructor(private readonly notificationService: NotificationService) {}
+  constructor(
+    private readonly notificationService: NotificationService,
+    private readonly pushService: PushService,
+  ) {}
 
   /* ──────────────── Internal / service-to-service ──────────────── */
 
@@ -26,6 +29,56 @@ export class NotificationController {
   @Post('bulk')
   createBulk(@Body() createNotificationsBulkDto: CreateNotificationsBulkDto) {
     return this.notificationService.createBulk(createNotificationsBulkDto);
+  }
+
+  @Post('push/send')
+  async sendPushOnly(
+    @Body()
+    body: {
+      userIds?: string[];
+      title?: string;
+      body?: string;
+      url?: string;
+      tag?: string;
+    },
+  ) {
+    const ids = Array.isArray(body?.userIds) ? body.userIds : [];
+    await this.pushService.sendToUsers(ids, {
+      title: body?.title || 'VNH-TMS',
+      body: body?.body || '',
+      url: body?.url || '/dashboard',
+      tag: body?.tag,
+    });
+    return { ok: true };
+  }
+
+  /* ──────────────── Web Push (user-facing via gateway/BFF) ──────────────── */
+
+  @Get('push/vapid-public-key')
+  getVapidPublicKey() {
+    return this.pushService.getPublicKey();
+  }
+
+  @Post('push/subscribe')
+  subscribePush(
+    @Headers('x-user-id') userId: string,
+    @Headers('user-agent') uaHeader: string | undefined,
+    @Body() body: SubscribePushInput,
+  ) {
+    if (!userId) throw new UnauthorizedException('Missing x-user-id header');
+    return this.pushService.subscribe(userId, {
+      ...body,
+      userAgent: body?.userAgent ?? uaHeader,
+    });
+  }
+
+  @Post('push/unsubscribe')
+  unsubscribePush(
+    @Headers('x-user-id') userId: string,
+    @Body('endpoint') endpoint: unknown,
+  ) {
+    if (!userId) throw new UnauthorizedException('Missing x-user-id header');
+    return this.pushService.unsubscribe(userId, endpoint);
   }
 
   /* ──────────────── User-facing (via gateway) ──────────────── */
@@ -50,44 +103,16 @@ export class NotificationController {
 
   @Patch('mark-read')
   markAsRead(
-    @Headers('x-user-id') _userId: string,
+    @Headers('x-user-id') userId: string,
     @Body('id') id: string,
   ) {
-    if (!_userId) throw new UnauthorizedException('Missing x-user-id header');
-    return this.notificationService.markAsRead(id);
+    if (!userId) throw new UnauthorizedException('Missing x-user-id header');
+    return this.notificationService.markAsRead(id, userId);
   }
 
   @Patch('mark-all-read')
   markAllAsRead(@Headers('x-user-id') userId: string) {
     if (!userId) throw new UnauthorizedException('Missing x-user-id header');
-    return this.notificationService.markAllAsRead(userId);
-  }
-
-  /* ──────────────── Legacy path-based (backward compat) ──────────────── */
-
-  @Get(':userId')
-  findByUserId(
-    @Param('userId') userId: string,
-    @Query('isRead') isRead?: string,
-  ) {
-    return this.notificationService.findByUserId(
-      userId,
-      isRead ? isRead === 'true' : undefined,
-    );
-  }
-
-  @Get(':userId/unread-count')
-  getUnreadCountLegacy(@Param('userId') userId: string) {
-    return this.notificationService.getUnreadCount(userId);
-  }
-
-  @Patch(':id/read')
-  markAsReadLegacy(@Param('id') id: string) {
-    return this.notificationService.markAsRead(id);
-  }
-
-  @Patch(':userId/read-all')
-  markAllAsReadLegacy(@Param('userId') userId: string) {
     return this.notificationService.markAllAsRead(userId);
   }
 }

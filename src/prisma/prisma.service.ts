@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../../generated/prisma/client.js';
+import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
@@ -28,5 +28,9 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   // Proxy getter so existing code (this.prisma.notification.*) keeps working
   get notification() {
     return this.client.notification;
+  }
+
+  get pushSubscription() {
+    return this.client.pushSubscription;
   }
 }
