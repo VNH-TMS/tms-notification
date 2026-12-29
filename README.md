@@ -1,30 +1,52 @@
 # tms-notification
 
-Notification persistence, real-time Socket.IO delivery, and **Web Push (VAPID)** microservice for **VNH-TMS**, built with **NestJS**, **Prisma 7**, and **PostgreSQL 16**.
+[![NestJS](https://img.shields.io/badge/NestJS-11.x-E0234E?logo=nestjs&logoColor=white)](https://nestjs.com/)
+[![Web Push](https://img.shields.io/badge/Web%20Push-RFC%208292%20VAPID-5A0FC8)](#web-push-vapid)
+[![Socket.IO](https://img.shields.io/badge/Socket.IO-4.8-010101?logo=socketdotio)](https://socket.io/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-## Key Features
+Notification persistence, real-time Socket.IO delivery, and **Web Push (VAPID)** microservice for **VNH-TMS**.
 
-- **In-App Notifications:** Persists notification records in PostgreSQL and emits Socket.IO events strictly **after DB commit**.
-- **Web Push (W3C Push API / VAPID):** Zero-cost push delivery via Apple APNs (iOS 16.4+ PWA) and Google FCM (Android/Desktop) using `web-push`. Automatically removes expired subscriptions (`404` / `410`).
-- **Deep-Link Resolution:** Routes notification taps directly to `/chat?roomId=<id>`, `/dashboard/groups/<groupId>`, or `/dashboard/invitations`.
-- **Account-Safe Subscriptions:** Supports explicit unsubscribe on logout and rebind on login so notifications never cross between accounts sharing a browser or device.
-- **Internal Push Endpoint:** Provides `POST /notifications/push/send` protected by `x-internal-secret` for asynchronous chat/voice/mention push delivery without duplicating in-app notification rows.
+---
 
-## Tech Stack
+## Architecture
 
-- NestJS, TypeScript, Socket.IO `^4.8.3`
-- Prisma `^7.8.0`, PostgreSQL `16` (`tms_notification` DB)
-- `web-push ^4.0.0` (RFC 8292 VAPID)
+```mermaid
+flowchart LR
+    SV["tms-task / tms-group / tms-chat"] -->|"x-internal-secret"| NO["tms-notification (:3040)\nNestJS + web-push"]
+    NO --> DB[("PostgreSQL 16\ntms_notification")]
+    NO -->|"/notification-ws"| CL["tms-client (online)"]
+    NO -->|"VAPID / TLS"| PUSH["Apple APNs / Google FCM"]
+```
+
+## Core Capabilities
+
+| Feature | Implementation Highlights |
+| :--- | :--- |
+| **In-App Notifications** | Persists notification records in PostgreSQL and emits Socket.IO updates strictly **after DB commit**. |
+| **Web Push (VAPID)** | Zero-cost push delivery to iOS 16.4+ PWAs, Android, and desktop browsers via `web-push@4.0.0`. Automatically purges stale endpoints returning `404` / `410`. |
+| **Deep-Link Routing** | Opens `/chat?roomId=<id>`, `/dashboard/groups/<groupId>`, or `/dashboard/invitations` directly when users tap notifications. |
+| **Account-Safe Binding** | Supports unsubscribe on logout and rebind on login so shared devices never leak notifications between accounts. |
+| **Chat Push Fast Path** | Exposes `POST /notifications/push/send` (`x-internal-secret`) for chat, voice, and `@mention` pushes without cluttering the in-app notification table. |
+
+## Environment Variables
+
+| Variable | Purpose |
+| :--- | :--- |
+| `DATABASE_URL` | PostgreSQL connection string for `tms_notification` |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | RFC 8292 Web Push signing keys |
+| `VAPID_SUBJECT` | Contact URI (e.g. `mailto:admin@example.com`) |
+| `INTERNAL_SERVICE_SECRET` | Shared secret guarding internal push/create endpoints |
 
 ## Local Development
 
 ```bash
-cp .env.example .env         # Set DATABASE_URL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, INTERNAL_SERVICE_SECRET
+cp .env.example .env
 pnpm install
 pnpm prisma generate
-pnpm start:dev               # Runs on http://localhost:3040
+pnpm start:dev   # http://localhost:3040
 ```
 
 ## CI/CD
 
-GitHub Actions builds and pushes the Docker image on pushes to `develop` and `main` (`concurrency` enabled, PR checks scoped to `main`).
+GitHub Actions builds and pushes Docker images to Docker Hub on pushes to `develop` and `main` (PR checks scoped to `main`, with `concurrency` enabled).
