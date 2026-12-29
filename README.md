@@ -11,13 +11,7 @@ Notification persistence, real-time Socket.IO delivery, and **Web Push (VAPID)**
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    SV["tms-task / tms-group / tms-chat"] -->|"x-internal-secret"| NO["tms-notification (:3040)\nNestJS + web-push"]
-    NO --> DB[("PostgreSQL 16\ntms_notification")]
-    NO -->|"/notification-ws"| CL["tms-client (online)"]
-    NO -->|"VAPID / TLS"| PUSH["Apple APNs / Google FCM"]
-```
+![tms-notification Animated Architecture Flow](./docs/architecture-flow.svg)
 
 ## Core Capabilities
 
