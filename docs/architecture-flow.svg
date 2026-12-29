@@ -1,0 +1,40 @@
+<svg viewBox="0 0 920 270" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <style>
+      .fl { fill: none; stroke: #3a6b80; stroke-width: 2; stroke-dasharray: 6 6; animation: dm 1.4s linear infinite; }
+      .fy { fill: none; stroke: #34d399; stroke-width: 2; stroke-dasharray: 6 6; animation: dm 1.2s linear infinite; }
+      .fn { fill: none; stroke: #f87171; stroke-width: 1.8; stroke-dasharray: 5 5; animation: dm 1.5s linear infinite; }
+      .fa { fill: none; stroke: #e6bf73; stroke-width: 2; stroke-dasharray: 6 6; animation: dm 1.6s linear infinite; }
+      @keyframes dm { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+      .bx { rx: 8; ry: 8; fill: #162c42; stroke: #3a6b80; stroke-width: 1.4; }
+      .ba { rx: 8; ry: 8; fill: #1b354d; stroke: #c99432; stroke-width: 1.6; }
+      .bo { rx: 7; ry: 7; fill: #13382c; stroke: #34d399; stroke-width: 1.4; }
+      .be { rx: 7; ry: 7; fill: #3b1c22; stroke: #f87171; stroke-width: 1.4; }
+      .t { font-size: 12px; font-weight: 700; fill: #f1f5f9; }
+      .s { font-size: 9.5px; fill: #9eb4c4; }
+      .l { font-size: 9px; font-weight: 700; }
+    </style>
+    <marker id="ab" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#5da0ba"/></marker>
+    <marker id="ag" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#34d399"/></marker>
+    <marker id="ar" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#f87171"/></marker>
+    <marker id="ay" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#e6bf73"/></marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="270" rx="14" fill="#0d1824" stroke="#243f56" stroke-width="1.5"/>
+  <text x="26" y="34" font-size="15.5" font-weight="700" fill="#e6bf73">tms-notification — Animated Web Push (VAPID) &amp; Prune Flow</text>
+  <text x="26" y="51" font-size="10" fill="#9eb4c4">Emit Socket.IO strictly after DB commit · APNs / FCM push delivery · Auto-delete expired 404/410 endpoints</text>
+  <path class="fl" d="M 164 122 L 208 122" marker-end="url(#ab)"/>
+  <path class="fa" d="M 358 122 L 404 122" marker-end="url(#ay)"/>
+  <path class="fy" d="M 556 122 L 616 122" marker-end="url(#ag)"/>
+  <path class="fn" d="M 480 156 L 480 194 L 616 194" marker-end="url(#ar)"/>
+  <circle r="3.6" fill="#7dd3fc"><animateMotion dur="2s" repeatCount="indefinite" path="M 164 122 L 404 122"/></circle>
+  <circle r="3.6" fill="#34d399"><animateMotion dur="2s" begin="0.8s" repeatCount="indefinite" path="M 556 122 L 616 122"/></circle>
+  <circle r="3.2" fill="#f87171"><animateMotion dur="2.5s" begin="0.4s" repeatCount="indefinite" path="M 480 156 L 480 194 L 616 194"/></circle>
+  <rect class="bx" x="26" y="96" width="138" height="52"/><text class="t" x="95" y="119" text-anchor="middle">Internal Event</text><text class="s" x="95" y="135" text-anchor="middle">x-internal-secret</text>
+  <rect class="ba" x="210" y="96" width="148" height="52"/><text class="t" x="284" y="119" text-anchor="middle">Commit DB</text><text class="s" x="284" y="135" text-anchor="middle">+ Emit Socket.IO</text>
+  <polygon points="480,88 556,122 480,156 404,122" fill="#233b52" stroke="#e6bf73" stroke-width="1.6"/>
+  <text class="l" x="480" y="120" text-anchor="middle" fill="#fff">Push Status</text><text font-size="8" x="480" y="132" text-anchor="middle" fill="#e6bf73">404 / 410?</text>
+  <text class="l" x="586" y="114" text-anchor="middle" fill="#34d399">OK</text><text class="l" x="536" y="186" text-anchor="middle" fill="#f87171">Expired</text>
+  <rect class="bo" x="618" y="96" width="268" height="52"/><text class="t" x="752" y="119" text-anchor="middle">APNs / FCM Push Delivered</text><text class="s" x="752" y="135" text-anchor="middle">iOS PWA · Android · Desktop</text>
+  <rect class="be" x="618" y="175" width="268" height="38"/><text class="l" x="752" y="198" text-anchor="middle" fill="#fecaca">Auto-delete stale subscription</text>
+  <text x="26" y="250" font-size="9" fill="#7c96a8">Pure vector animated SVG · Zero external dependencies · Renders natively on GitHub</text>
+</svg>
